@@ -8,6 +8,7 @@
 function ghciu_repo_unpacker () {
   local -A UNP=(
     [dest]='#'
+    [exist]=
     [src]='ghtar:#'
     [branch]='master'
     [packs]=
@@ -48,10 +49,33 @@ function ghciu_repo_unpacker__one_pack () {
   local RV="$?"
   popd -- >/dev/null || return $?
   return "$RV"
+ }
+
+
+function ghciu_repo_unpacker__looks_like_git_worktree_root () {
+  local MAYBE=
+  [ -n "$1" ] || return 1
+  for MAYBE in "$1/.git"{/HEAD,}; do
+    [ -f "$MAYBE" ] || continue # unrolled && to work even in set -e
+    [ -s "$MAYBE" ] || continue
+    return 0
+  done
+  return 1
 }
 
 
 function ghciu_repo_unpacker__one_pkg_fallible () {
+  if ghciu_repo_unpacker__looks_like_git_worktree_root .; then
+    case "${UNP[exist]}"  in
+      skip )
+        echo D: 'Skip: Target exists and looks like a git worktree.'
+        return 0;;
+      flinch )
+        echo E: 'Flinching: Target exists and looks like a git worktree.'
+        return 2;;
+    esac
+  fi
+
   local SRC="${UNP[src]//#/$PACK_NAME}"
   local OWNER="$GITHUB_REPOSITORY_OWNER"
   case "$SRC" in
