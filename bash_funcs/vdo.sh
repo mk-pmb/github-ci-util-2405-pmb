@@ -26,8 +26,8 @@ function vdo () {
   while true; do case "$VDO_DESCR" in
     *'  '* ) VDO_DESCR="${VDO_DESCR//  / }";;
     'sudo -E '* ) VDO_DESCR="${VDO_DESCR/ -E / }";;
-    'sudo ' | 'sudo '[^-]* | \
-    'eval '* | \
+    'eval '[^-]* | \
+    'exec '[^-]* | \
     ' '* ) VDO_DESCR="${VDO_DESCR#* }";;
     * ) break;;
   esac; done
