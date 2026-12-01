@@ -16,7 +16,8 @@ function ghciu_cli_main () {
   local KEY= VAL=
   while [ -n "$1" ]; do
     case "$1" in
-      --ignore-local-config ) LOCAL_CONFIG_DIRS_PREFIX=; shift; continue;;
+      --ignore-local-config | \
+      '' ) echo E: "Option is deprecated: $1" >&2; return 4;;
     esac
     VAL="${1#*=}"
     case "$1=" in
