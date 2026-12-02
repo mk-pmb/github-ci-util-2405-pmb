@@ -13,7 +13,7 @@ function tally_files_list_directory_weights () {
     while [[ "$KEY" == */ ]]; do KEY="${KEY%/}"; done
     while [[ "$KEY" == /* ]]; do KEY="${KEY#/}"; done
     PARTS=()
-    readarray -t PARTS <<<"${KEY//'/'/$'\n'}"
+    readarray -t PARTS < <(printf -- '%s\n' "${KEY//'/'/$'\n'}")
     [ "${#PARTS[@]}" -ge 1 ] || continue
     DEPTH=0
     KEY=

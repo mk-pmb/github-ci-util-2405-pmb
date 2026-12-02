@@ -195,7 +195,7 @@ function purge_old_wfruns__process_tsv_runs_list () {
     if [ "$RV" != 0 ]; then
       echo W:$LOGTOPIC "Failed to delete $KEY (rv=$RV)" >&2
       echo W:$LOGTOPIC "API response as base64: $(
-        base64 --wrap=9009009009 <<<"$BUF")" >&2
+        echo "$BUF" | base64 --wrap=9009009009)" >&2
       (( N_RUNS_FAILED += 1 ))
       continue
     fi
@@ -224,9 +224,9 @@ function purge_old_wfruns__process_tsv_runs_list () {
 
     echo E:$LOGTOPIC "Unexpected API reply" >&2
     echo W:$LOGTOPIC "API response headers (${#HEAD} bytes) as base64: $(
-      base64 --wrap=9009009009 <<<"$HEAD")" >&2
+      echo "$HEAD" | base64 --wrap=9009009009)" >&2
     echo W:$LOGTOPIC "API response body (${#BODY} bytes) as base64: $(
-      base64 --wrap=9009009009 <<<"$BODY")" >&2
+      echo "$BODY" | base64 --wrap=9009009009)" >&2
     return 4
   done
 }
