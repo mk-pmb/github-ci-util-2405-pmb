@@ -3,22 +3,44 @@
 
 
 function ghciu_cli_init_before_config () {
-  local ITEM= ADD=
-  for ITEM in "$GHCIU_DIR" "$CI_PROJECT_DIR" "$CI_INVOKED_IN"; do
-    ITEM+='/node_modules/.bin/'
-    [ -d "$ITEM" ] || continue
-    ITEM="${ITEM%/}"
-    [[ ":$PATH:" == *":$ITEM:"* ]] && continue
-    ADD+="$ITEM:"
+  # Add commands and config sources:
+  local KEY= VAL= RESO= HAD=$'\n'
+  local TODO=(
+    GHCIU_DIR
+    CI_PROJECT_DIR
+    CI_INVOKED_IN
+    )
+  local DISTINCT=()
+  for KEY in "${TODO[@]}"; do
+    eval 'VAL="$'"$KEY"'"'
+    [ -n "$VAL" ] || return 4$(
+      echo E: $FUNCNAME: "Failed to read internal variable $KEY" >&2)
+    RESO="$(readlink -m -- "$VAL")"
+    [ -d "$RESO" ] && [ -d "$VAL" ] && [ "$RESO" -ef "$VAL" ] || return 4$(
+      echo E: $FUNCNAME: "Failed ot resolve $KEY: $VAL" >&2)
+    [ "${HAD/$'\n'"$RESO"$'\n'/}" == "$HAD" ] || continue
+    HAD+="$RESO"$'\n'
+    DISTINCT+=( "$VAL" )
+  done
+
+  # Prepend command PATHs:
+  HAD=":$PATH:"
+  local ADD=
+  for VAL in "${DISTINCT[@]}"; do
+    VAL+='/node_modules/.bin'
+    [ -d "$VAL/" ] || continue
+    [ "${HAD/":$VAL:"/}" == "$HAD" ] || continue
+    ADD+="$VAL:"
   done
   if [ -n "$ADD" ]; then
     PATH="$ADD$PATH"
     export PATH
   fi
 
-  source_available_rc_files "$GHCIU_DIR"/cfg || return $?
-  [ . -ef "$GHCIU_DIR" ] || [ -z "$LOCAL_CONFIG_DIRS_PREFIX" ] ||
-    source_available_rc_files    "$LOCAL_CONFIG_DIRS_PREFIX"   || return $?
+  # Read extra configs (which may use the PATHs we just added):
+  for VAL in "${DISTINCT[@]}"; do
+    source_available_rc_files "$VAL"/cfg || return $?
+  done
 }
 
 
