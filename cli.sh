@@ -20,17 +20,22 @@ function ghciu_cli_main () {
     esac
     VAL="${1#*=}"
     case "$1=" in
-      --proj-dir=* ) CI_PROJECT_DIR="$VAL";;
+      --proj-dir=*/..= ) # see docs/examples/simplebot/bot.sh
+        CI_PROJECT_DIR="$(readlink -m -- "$VAL")";;
+      --proj-dir=* )
+        CI_PROJECT_DIR="$(cd -- "$VAL" && echo "$PWD")";;
       --chdir=* ) cd -- "${VAL:-.}" || return $?;;
       * ) break;;
     esac
     # Only complain about missing value once we're sure it's one of the
-    # options matched above:
+    # options matched above (i.e. did not `break`):
     [ -n "$VAL" ] || return 4$(echo E: "Empty value for ption ${1%%=*}!" >&2)
     shift
   done
-  CI_PROJECT_DIR="$(cd -- "${CI_PROJECT_DIR:-.}" && (
-    git rev-parse --show-toplevel 2>/dev/null || pwd) )"
+  [ -n "$CI_PROJECT_DIR" ] || CI_PROJECT_DIR="$(
+    git rev-parse --show-toplevel 2>/dev/null || echo "$PWD")"
+  [ -d "$CI_PROJECT_DIR" ] || return 4$(
+    echo E: "Invalid CI_PROJECT_DIR: $CI_PROJECT_DIR" >&2)
   local CI_INVOKED_IN="$PWD"
 
   case "$1" in
