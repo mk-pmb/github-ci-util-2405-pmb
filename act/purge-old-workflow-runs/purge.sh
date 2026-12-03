@@ -27,22 +27,6 @@ function purge_old_wfruns () {
   VAL="$GITHUB_STEP_SUMMARY"
   [ -z "$VAL" ] || exec 7> >(tee --append -- "$VAL")
 
-  local OLD="${CFG[older_than]}"
-  [ -n "$OLD" ] || return 4$(
-    echo E:$LOGTOPIC 'Missing option: older_than' >&2)
-  case "$OLD" in
-    *[^A-Za-z0-9,:.\ \+\-]* )
-      echo E:$LOGTOPIC 'Option "older_than" contains unsupported characters.' \
-        'Acceptable characters are letters (A-Z, a-z), digits (0-9),' \
-        'colon (:), comma (,), full stop (.), space,' \
-        'plus (+), and minus (-).' >&2
-       return 4;;
-  esac
-  OLD="$(date +'%FT%TZ' --utc --date="$OLD")"
-  [ -n "$OLD" ] || return 4$(echo E:$LOGTOPIC >&2 \
-    'Unsupported date/time format in option "older_than".')
-  echo D:$LOGTOPIC "Effective older_than date: $OLD"
-
   local OVERALL_TIMEOUT="${CFG[overall_timeout_seconds]}"
   value_mustbe_simple_integer "E:$LOGTOPIC overall_timeout_seconds" \
     "$OVERALL_TIMEOUT" ge:1 || return $?
@@ -61,6 +45,22 @@ function purge_old_wfruns () {
     trigger_events \
     workflows_ \
     ;
+
+  local OLD="${CFG[older_than]}"
+  [ -n "$OLD" ] || return 4$(
+    echo E:$LOGTOPIC 'Missing option: older_than' >&2)
+  case "$OLD" in
+    *[^A-Za-z0-9,:.\ \+\-]* )
+      echo E:$LOGTOPIC 'Option "older_than" contains unsupported characters.' \
+        'Acceptable characters are letters (A-Z, a-z), digits (0-9),' \
+        'colon (:), comma (,), full stop (.), space,' \
+        'plus (+), and minus (-).' >&2
+       return 4;;
+  esac
+  OLD="$(date +'%FT%TZ' --utc --date="$OLD")"
+  [ -n "$OLD" ] || return 4$(echo E:$LOGTOPIC >&2 \
+    'Unsupported date/time format in option "older_than".')
+  echo D:$LOGTOPIC "Effective older_than date: $OLD"
 
   local RUNS_PER_PAGE="${CFG[api_pagesize]}"
   value_mustbe_simple_integer "E:$LOGTOPIC api_pagesize" \
