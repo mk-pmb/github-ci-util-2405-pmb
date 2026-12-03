@@ -13,6 +13,15 @@ function purge_old_wfruns () {
   value_mustbe_simple_integer "E:$LOGTOPIC job checknum" "$CHECKNUM" \
     ge:1 || return $?
 
+  local CURL_BASE_CMD=(
+    curl
+    --silent
+    --location
+    --header "Accept: application/vnd.github+json"
+    --header "Authorization: Bearer ${CFG[api_token]:-$GITHUB_TOKEN}"
+    --header "X-GitHub-Api-Version: 2022-11-28"
+    )
+
   local KEY= VAL=
   local OLD="${CFG[older_than]}"
   [ -n "$OLD" ] || return 4$(
@@ -87,15 +96,9 @@ function purge_old_wfruns () {
   local N_RUNS_FAILED=0
   local N_RUNS_SKIPPED=0
 
-  local CURL_CMD=(
-    curl
-    --silent
+  local CURL_DEL_CMD=( "${CURL_BASE_CMD[@]}"
     --include # Include the HTTP response headers in the output.
-    --location
     --request DELETE
-    --header "Accept: application/vnd.github+json"
-    --header "Authorization: Bearer ${CFG[api_token]:-$GITHUB_TOKEN}"
-    --header "X-GitHub-Api-Version: 2022-11-28"
     --
     )
 
@@ -111,6 +114,7 @@ function purge_old_wfruns () {
   echo $'\n'"$VAL"$'\n' >>"${GITHUB_STEP_SUMMARY:-/dev/null}"
   echo D: "$VAL"
 }
+
 
 function purge_old_wfruns__api_cooldown () {
   [ "$SECONDS" -le "$OVERALL_TIMEOUT" ] || return 4$(echo E:$LOGTOPIC >&2 \
@@ -189,7 +193,7 @@ function purge_old_wfruns__process_tsv_runs_list () {
       continue
     fi
 
-    BUF="$("${CURL_CMD[@]}" "$KEY")"
+    BUF="$("${CURL_DEL_CMD[@]}" "$KEY")"
     RV=$?
     BUF="${BUF//$'\r'/}"
     if [ "$RV" != 0 ]; then
