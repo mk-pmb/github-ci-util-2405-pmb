@@ -14,6 +14,8 @@ function purge_old_wfruns () {
   value_mustbe_simple_integer "E:$LOGTOPIC job checknum" "$CHECKNUM" \
     ge:1 || return $?
 
+  local RUNS_BASEURL="https://api.github.com/repos/$GITHUB_REPOSITORY$(
+    )/actions/runs"
   local CURL_BASE_CMD=(
     curl
     --silent
@@ -81,8 +83,6 @@ function purge_old_wfruns () {
     id
     )
 
-  local RUNS_BASEURL="https://api.github.com/repos/$GITHUB_REPOSITORY$(
-    )/actions/runs"
   local RUNS_SEARCH="$RUNS_BASEURL?status=completed&created=%3C$OLD"
   RUNS_SEARCH+="&per_page=$RUNS_PER_PAGE&page="
   local CURPG_NUM=1
