@@ -27,11 +27,12 @@ function purge_old_wfruns () {
   [ -n "$OLD" ] || return 4$(
     echo E:$LOGTOPIC 'Missing option: older_than' >&2)
   case "$OLD" in
-    *[^A-Za-z0-9:.\ \-]* )
+    *[^A-Za-z0-9,:.\ \+\-]* )
       echo E:$LOGTOPIC 'Option "older_than" contains unsupported characters.' \
         'Acceptable characters are letters (A-Z, a-z), digits (0-9),' \
-        'colon (:), full stop (.), space and minus (-).' >&2
-      return 4;;
+        'colon (:), comma (,), full stop (.), space,' \
+        'plus (+), and minus (-).' >&2
+       return 4;;
   esac
   OLD="$(date +'%FT%TZ' --utc --date="$OLD")"
   [ -n "$OLD" ] || return 4$(echo E:$LOGTOPIC >&2 \
