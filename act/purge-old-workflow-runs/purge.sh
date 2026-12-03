@@ -58,6 +58,7 @@ function purge_old_wfruns () {
         'colon (:), comma (,), full stop (.), space,' \
         'plus (+), and minus (-).' >&2
        return 4;;
+    'kill:'[0-9]* ) purge_old_wfruns__force_kill "${OLD#*:}"; return $?;;
   esac
   OLD="$(date +'%FT%TZ' --utc --date="$OLD")"
   [ -n "$OLD" ] || return 4$(echo E:$LOGTOPIC >&2 \
@@ -260,6 +261,34 @@ function purge_old_wfruns__decide_logtopic () {
       # different) topic in log messages.
       LOGTOPIC=;;
   esac
+}
+
+
+function purge_old_wfruns__force_kill () {
+  exec >&7 2>&1
+  local RUN_ID="$*"
+  set -- ${RUN_ID//[^0-9]/ }
+  echo
+  echo "Force-canceling these $# workflow run(s): $*"
+  echo
+  [ "$#" -ge 1 ] || return 0
+  local CURL_KILL_CMD=( "${CURL_BASE_CMD[@]}"
+    --show-error
+    --request POST
+    --
+    )
+  local VAL=
+  for RUN_ID in "$@"; do
+    VAL="/$RUN_ID/force-cancel"
+    echo -n "* POST […$VAL]"
+    VAL="$RUNS_BASEURL$VAL"
+    echo -n "($VAL) &rarr; "'`'
+    ( "${CURL_KILL_CMD[@]}" "$VAL" || echo E: "curl rv=$?" ) |
+      sed -re '/^ +"documentation_url": *"[^"]+",$/d' |
+      tr -s '\r\n \t' ' '
+    echo '`'
+  done
+  echo
 }
 
 
