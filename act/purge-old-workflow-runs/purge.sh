@@ -3,6 +3,7 @@
 
 function purge_old_wfruns () {
   local -A CFG=()
+  local KEY= VAL=
   eval "CFG=( $(json_to_bash_dict_init "$INPUTS_JSON" ) )"
   SECONDS=0
   local LOGTOPIC=' purge-old-workflow-runs:'
@@ -22,7 +23,10 @@ function purge_old_wfruns () {
     --header "X-GitHub-Api-Version: 2022-11-28"
     )
 
-  local KEY= VAL=
+  exec 7>&1
+  VAL="$GITHUB_STEP_SUMMARY"
+  [ -z "$VAL" ] || exec 7> >(tee --append -- "$VAL")
+
   local OLD="${CFG[older_than]}"
   [ -n "$OLD" ] || return 4$(
     echo E:$LOGTOPIC 'Missing option: older_than' >&2)
@@ -88,7 +92,7 @@ function purge_old_wfruns () {
   local N_TOTAL_RUNS="$(jq .total_count -- "$CURPG_SAVE")"
   if [ "$N_TOTAL_RUNS" == 0 ]; then
     VAL="D:$LOGTOPIC No too-old runs were found."
-    echo $'\n'"$VAL"$'\n' >>"${GITHUB_STEP_SUMMARY:-/dev/null}"
+    echo $'\n'"$VAL"$'\n' >&7
     echo D: "$VAL"
     return 0
   fi
@@ -115,7 +119,7 @@ function purge_old_wfruns () {
 
   VAL="D:$LOGTOPIC Done. $N_TOTAL_RUNS total, $N_RUNS_PURGED purged, $(
     )$N_RUNS_FAILED failed, $N_RUNS_SKIPPED skipped."
-  echo $'\n'"$VAL"$'\n' >>"${GITHUB_STEP_SUMMARY:-/dev/null}"
+  echo $'\n'"$VAL"$'\n' >&7
   echo D: "$VAL"
 }
 
