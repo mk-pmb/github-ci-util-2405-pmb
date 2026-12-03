@@ -8,6 +8,13 @@ name: '🗑️ Wipe old workflow runs manually on demand'
 
 on:
   workflow_dispatch:
+    inputs:
+      older_than:
+        type: string
+        required: false
+        default: '10 seconds ago'
+        description: 'Wipe worflows older than:'
+
 
 jobs:
   wipe_old_workflows:
@@ -26,7 +33,7 @@ jobs:
       - uses: mk-pmb/github-ci-util-2405-pmb/act/purge-old-workflow-runs@experimental
         with:
           api_token: '${{ github.token }}'
-          older_than: '10 seconds ago'
+          older_than: '${{ inputs.older_than }}'
 
 
 
