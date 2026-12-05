@@ -11,11 +11,6 @@ function ibm_audit_ci__cli_init () {
   [ -n "$CI" ] || return 0$(
     echo W: "Skipping audit-ci because env var CI is empty!" >&2)
 
-  echo W: 'Skip audit-ci: Unfortunately audit-ci currently (2026-04-15)' \
-    'fails to initialize, and seems to be unmaintained:' \
-    'https://github.com/IBM/audit-ci/issues/354' >&2
-  return 0
-
   cd -- "$GHCIU_DIR" || return $?
   local LOGF="tmp.ibm-audit-ci.$(printf -- '%(%y%m%d-%H%M%S)T' -1).$$.log"
   >"$LOGF" || return $?
@@ -34,10 +29,9 @@ function ibm_audit_ci__fallible () {
   local KEY= VAL=
   local FLAGS=",${IBM_AUDIT_CI_FLAGS// /,},"
   local AC_APPNAME='IBM audit-ci'
-  local AC_MINVER=7
+  local AC_MINVER=8
   local AC_VER="$GHCIU_AUDIT_CI_VER"
   [ "${AC_VER:-0}" -ge "$AC_MINVER" ] || AC_VER="$AC_MINVER"
-
   local AC_CFG="$IBM_AUDIT_CI_CFG"
   [ -n "$AC_CFG" ] || AC_CFG="$(
     grep -HFe '"$schema":' -- *audit-ci*.*son* 2>/dev/null |
@@ -71,6 +65,12 @@ function ibm_audit_ci__fallible () {
     error_name=audit-ci
     )
 
+  ibm_audit_ci__check_nodejs_compat || return $?
+  case "$(printf -- '%(%F)T' -1):$AC_VER" in
+    ????-??-??:skip ) return 0;;
+    2026-12-[01]?:8 ) AC_VER+='.0.0-beta.1';;
+  esac
+
   echo D: "Running $AC_APPNAME in '$PWD' with config '$AC_CFG'."
   if npx 'audit-ci@^'"$AC_VER" "${AC_OPT[@]}"; then
     case "$FLAGS" in
@@ -84,6 +84,31 @@ function ibm_audit_ci__fallible () {
   "${BADGE[@]}" >/dev/null
   echo E: "$AC_APPNAME failed in '$PWD'!" >&2
   return 8
+}
+
+
+function ibm_audit_ci__check_nodejs_compat () {
+  local WANT="${WANT_NODEJS_VERSION:-0}"
+
+  # want=0 means use whatever is installed, and we know we're on CI from
+  # the earlier $CI check. So let's optimistically assume we have a recent
+  # enough node.js.
+  [ "$WANT" == 0 ] && return 0 || true
+
+  # want>=22: Since we're on CI we cam assume node.js is somewhat recent
+  # within the major version range. We can assume the minor version is
+  # recent enough.
+  [ "$WANT" -ge 22 ] && return 0 || true
+
+  local MSG="$AC_APPNAME: node.js older than v22 is no longer supported."
+  case "$FLAGS" in
+    *,skip_on_nodejs_older_than_v22,* )
+      echo W: "$MSG Skipping because flags say so." >&2
+      AC_VER='skip'
+      return 0;;
+  esac
+  echo E: "$MSG"
+  return 6
 }
 
 
