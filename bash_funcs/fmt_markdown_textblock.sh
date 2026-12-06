@@ -223,11 +223,13 @@ function fmt_markdown_textblock__guess_syntaxlang_from_filename () {
     psm1 )    FMT='pwsh';;
     rc )      FMT='bash';;
     reg )     FMT='ini';;
+    scss )    FMT='css';;
     sh )      FMT='bash';;
     sha )     FMT='text';;
     txt )     FMT='text';;
     yml )     FMT='yaml';;
 
+    css | \
     diff | \
     html | \
     ini | \
