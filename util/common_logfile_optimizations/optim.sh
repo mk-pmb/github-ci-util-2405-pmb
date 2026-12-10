@@ -1,5 +1,7 @@
 #!/bin/bash
 # -*- coding: utf-8, tab-width: 2 -*-
+#
+# ghciu -Q ghciu://util/common_logfile_optimizations/optim.sh
 
 
 function clo_cli_main () {
