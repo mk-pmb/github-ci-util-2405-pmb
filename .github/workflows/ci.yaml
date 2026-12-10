@@ -37,6 +37,10 @@ jobs:
       # - uses: mk-pmb/github-ci-util-2405-pmb/act/install@v1
       - uses: mk-pmb/github-ci-util-2405-pmb/act/install@experimental
 
+      - run: ghciu npm install --package-lock=true .
+      - run: ghciu npm audit --dry-run --audit-level=low
+        # No --force: Audit without --force is stricter.
+
       - run: ghciu vdo date -R
       - run: ghciu vdo megafail || true
 
