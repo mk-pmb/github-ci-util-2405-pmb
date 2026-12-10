@@ -4,9 +4,11 @@
 
 function ibm_audit_ci__cli_init () {
   export LANG{,UAGE}=en_US.UTF-8  # make error messages search engine-friendly
-  local GHCIU_DIR="$(readlink -m -- "$BASH_SOURCE"/../..)"
+  local SELFFILE="$(readlink -m -- "$BASH_SOURCE")"
+  local GHCIU_DIR="${SELFFILE%/*/*}"
   source -- "$GHCIU_DIR"/act/install/lib_report.sh --lib || return $?
   exec </dev/null
+  local AC_APPNAME='IBM audit-ci'
 
   [ -n "$CI" ] || return 0$(
     echo W: "Skipping audit-ci because env var CI is empty!" >&2)
@@ -20,6 +22,12 @@ function ibm_audit_ci__cli_init () {
   local RV=$?
   "$GHCIU_DIR"/bash_funcs/fmt_markdown_textblock.sh stepsumm \
     details_file "$LOGF" --title 'Audit CI Log'
+
+  if "${SELFFILE%.sh}.bypass_fail.sh"; then
+    echo W: "Bypass rule downgrades $AC_APPNAME failure to warning." >&2
+    return 0
+  fi
+
   return $RV
 }
 
@@ -27,7 +35,6 @@ function ibm_audit_ci__cli_init () {
 function ibm_audit_ci__fallible () {
   local KEY= VAL=
   local FLAGS=",${IBM_AUDIT_CI_FLAGS// /,},"
-  local AC_APPNAME='IBM audit-ci'
   local AC_MINVER=8
   local AC_VER="$GHCIU_AUDIT_CI_VER"
   [ "${AC_VER:-0}" -ge "$AC_MINVER" ] || AC_VER="$AC_MINVER"
