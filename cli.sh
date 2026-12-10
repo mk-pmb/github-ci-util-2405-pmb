@@ -97,9 +97,9 @@ function ghciu_cli_main () {
   export CI_TASK
   export GHCIU_DIR
 
-  ghciu_magic_cilog_tee "$CI_LOG" "$CI_TASK" "$@" &
-  wait "$!"
-  local RV=$?
+  ( # <-- Force a subshell but keep stdin connected.
+    ghciu_magic_cilog_tee "$CI_LOG" "$CI_TASK" "$@"
+  ); local RV=$?
   wait # … for tee to finish writing
   sleep 0.2s # wait a bit more for tee output to flush
   cd -- "$CI_INVOKED_IN" || echo W: >&2 \
