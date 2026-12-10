@@ -11,7 +11,6 @@ function ibm_audit_ci__cli_init () {
   [ -n "$CI" ] || return 0$(
     echo W: "Skipping audit-ci because env var CI is empty!" >&2)
 
-  cd -- "$GHCIU_DIR" || return $?
   local LOGF="tmp.ibm-audit-ci.$(printf -- '%(%y%m%d-%H%M%S)T' -1).$$.log"
   >"$LOGF" || return $?
   exec &> >(tee -- "$LOGF")
