@@ -7,6 +7,7 @@ function install_ghciu () {
   "$REPOPATH"/install_globally.sh || return $?
   ghciu ghciu+s://act/install/gather_ci_run_meta.sh || return $?
   ghciu -Q ghciu://act/install/verify_nodejs_version.sh || return $?
+  ghciu -Q ghciu://act/install/adjust_eslint_version.sh || return $?
 }
 
 
