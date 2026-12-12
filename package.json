@@ -1,5 +1,5 @@
 { "name": "github-ci-util-2405-pmb",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Shared tools for my GitHub CI workflows.",
   "keywords": [
     "ci",
@@ -18,9 +18,10 @@
   "contributors": [],
 
   "private": true, "license": "ISC",
+  "eslintConfig": { "extends": "nodejs-pmb" },
 
   "dependencies": {
-    "enveval2401-pmb": "^0.2.0"
+    "enveval2401-pmb": "^0.2.1"
   },
   "devDependencies": {
   },
