@@ -60,7 +60,6 @@ function ibm_audit_ci__fallible () {
 
   local AC_OPT=(
     --config "$AC_CFG"
-    --package-manager "$PKG_MGR"
     )
 
   local BADGE=(
@@ -74,7 +73,6 @@ function ibm_audit_ci__fallible () {
   ibm_audit_ci__check_nodejs_compat || return $?
   case "$(printf -- '%(%F)T' -1):$AC_VER" in
     ????-??-??:skip ) return 0;;
-    2026-12-[01]?:8 ) AC_VER+='.0.0-beta.1';;
   esac
 
   echo D: "Running $AC_APPNAME in '$PWD' with config '$AC_CFG'."
