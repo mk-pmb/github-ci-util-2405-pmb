@@ -206,6 +206,7 @@ function fmt_markdown_textblock__guess_syntaxlang_from_filename () {
     cs )      FMT='csharp';;
     csproj )  FMT='xml';;
     eml )     FMT='text';;
+    grub )    FMT='text';;
     htm )     FMT='html';;
     inf )     FMT='ini';;
     json5 )   FMT='js';;
