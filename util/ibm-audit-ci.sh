@@ -76,6 +76,7 @@ function ibm_audit_ci__fallible () {
   esac
 
   echo D: "Running $AC_APPNAME in '$PWD' with config '$AC_CFG'."
+  echo D: "git is at $(git log --pretty='format:%h = %s' -n 1)"
   if npx 'audit-ci@^'"$AC_VER" "${AC_OPT[@]}"; then
     case "$FLAGS" in
       *,no_success_badge,* ) ;;
