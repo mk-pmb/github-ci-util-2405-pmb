@@ -278,8 +278,8 @@ function fmt_markdown_textblock__bundle_files () {
       --[a-z]*=* )
         VAL="${1#--}"
         KEY="${VAL%%=*}"
-        [ -n "${HOW[$KEY]}" ] || return 4$(
-          echo E: $FUNCNAME: "Unsupported option $1" >&2)
+        # [ -n "${HOW[$KEY]}" ] || return 4$(
+        #   echo E: $FUNCNAME: "Unsupported option $1" >&2)
         VAL="${VAL#*=}"
         # [ -n "$VAL" ] || return 4$(
         #   echo E: $FUNCNAME: "Missing value for option $1" >&2)
@@ -297,7 +297,8 @@ function fmt_markdown_textblock__bundle_files () {
   # Construct our todo list:
   exec < <(fmt_markdown_textblock__prioritize_bundle_files -- "$@")
 
-  fmt_markdown_textblock__bundle_files__disclaimer
+  [ "${HOW[disclaimer]}" == skip ] ||
+    fmt_markdown_textblock__bundle_files__disclaimer
   local APOS="'" GRAV='`' QUOT='"'
   local MDTBDF='fmt_markdown_textblock__details_file'
   local -A SKIPPED=()
@@ -345,11 +346,14 @@ function fmt_markdown_textblock__bundle_files () {
     echo
   fi
 
-  FMT_STATS="$(echo -n "$FMT_STATS" | sort --version-sort | uniq --count |
-    sort --general-numeric-sort --reverse |
-    sed -re 's~^\s+([0-9]+)\s(.*)$~\2×\1~')"
-  FMT_STATS="${FMT_STATS//$'\n'/, }"
-  echo "File type stats: $FMT_STATS"
+  case "${HOW[typestats]}" in
+    '' | show )
+      FMT_STATS="$(echo -n "$FMT_STATS" | sort --version-sort | uniq --count |
+        sort --general-numeric-sort --reverse |
+        sed -re 's~^\s+([0-9]+)\s(.*)$~\2×\1~')"
+      FMT_STATS="${FMT_STATS//$'\n'/, }"
+      echo "File type stats: $FMT_STATS";;
+  esac
 }
 
 
