@@ -12,6 +12,7 @@ function ghciu_repo_unpacker () {
     [src]='ghtar:#'
     [branch]='master'
     [packs]=
+    [install]='auto'
     )
   local KEY= VAL=
   for KEY in "${!UNP[@]}"; do
@@ -37,7 +38,15 @@ function ghciu_repo_unpacker () {
 
 function ghciu_repo_unpacker__one_pack () {
   local PACK_NAME="$1"
-  echo P: "Install pack '$PACK_NAME':"
+  local VERB='ERR_FUBAR_BAD_VERB'
+  case "${UNP[install]}" in
+    auto ) VERB='install';;
+    no ) VERB='obtain';;
+    * )
+      echo E: "Unsupported value for option 'install': '${UNP[install]}'" >&2
+      return 4;;
+  esac
+  echo P: "${VERB^} pack '$PACK_NAME':"
 
   local DEST_DIR="${UNP[dest]//#/$PACK_NAME}"
   mkdir --parents -- "$DEST_DIR" || return $?$(
@@ -113,7 +122,7 @@ function ghciu_repo_unpacker__one_pkg_fallible () {
 
   case "$SRC" in
     ghtar:* )
-      ghciu_repo_unpacker__download_"${SRC%%:*}" || return $?;;
+      ghciu_repo_unpacker__download_"${SRC%%:*}";;
 
     git:http*:* )
       echo D: Clone:
@@ -122,10 +131,15 @@ function ghciu_repo_unpacker__one_pkg_fallible () {
       ;;
 
     * ) echo E: $FUNCNAME: "Unsupported download URL: $SRC" >&2; return 4;;
-  esac
+  esac || return $?$(echo E: $FUNCNAME: "Failed to obtain from URL: $SRC" >&2)
 
   [ -z "$GIT_RESET" ] || vdo git reset --hard "$GIT_RESET" || return $?
-  ghciu_repo_unpacker__maybe_npm_install || return $?
+  case "${UNP[install]}" in
+    auto )
+      ghciu_repo_unpacker__maybe_npm_install || return $?$(
+        echo E: $FUNCNAME: "Failed to install from URL: $SRC" >&2)
+      ;;
+  esac
 }
 
 
@@ -142,7 +156,10 @@ function ghciu_repo_unpacker__download_ghtar () {
 
 function ghciu_repo_unpacker__maybe_npm_install () {
   [ -f package.json ] || return 0
-  which npm | grep -qPe '^/' || return 0
+  local MGR="$(which npm | grep -m 1 -qPe '^/')"
+  [ -x "$MGR" ] || return 4$(echo E: $FUNCNAME: >&2 \
+    'Found no compatible package manager command.' \
+    'Use option install=no to skip.')
   echo D: 'Install (npm):'
   npm install --ignore-scripts=true . || return $?
 }
