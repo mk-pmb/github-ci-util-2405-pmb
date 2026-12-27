@@ -273,7 +273,19 @@ function fmt_markdown_textblock__bundle_files () {
   while [ "$#" -ge 1 ]; do
     case "$1" in
       -- ) shift; break;;
-      --*=* ) VAL="${1#--}"; HOW["${VAL%%=*}"]="${VAL#*=}"; shift;;
+      -L ) HOW[symlink]='follow'; shift;;
+
+      --[a-z]*=* )
+        VAL="${1#--}"
+        KEY="${VAL%%=*}"
+        [ -n "${HOW[$KEY]}" ] || return 4$(
+          echo E: $FUNCNAME: "Unsupported option $1" >&2)
+        VAL="${VAL#*=}"
+        # [ -n "$VAL" ] || return 4$(
+        #   echo E: $FUNCNAME: "Missing value for option $1" >&2)
+        HOW["$KEY"]="$VAL"
+        shift;;
+      --* ) echo E: $FUNCNAME: "Unsupported option $1" >&2; return 4;;
       * ) break;;
     esac
   done
@@ -294,7 +306,7 @@ function fmt_markdown_textblock__bundle_files () {
   while IFS= read -r SRC; do
     [ -n "$SRC" ] || continue
     [ -f "$SRC" ] || continue
-    if [ -L "$SRC" ]; then
+    if [ -L "$SRC" ] && [ "${HOW[symlink]}" != follow ]; then
       OTHER+="* $GRAV$SRC$GRAV: symlink to $GRAV$(
         readlink -- "$SRC")$GRAV"$'\n'
       FMT_STATS+=$'symlink\n'
@@ -312,7 +324,9 @@ function fmt_markdown_textblock__bundle_files () {
     [ "$SIZE" -gt "${HOW[max_dump_size]}" ] || FMT="$(
       fmt_markdown_textblock__guess_syntaxlang_from_filename "$SRC")"
     if [ -z "$FMT" ]; then
-      OTHER+="* $GRAV$SRC$GRAV: $SIZE bytes, $(file --brief -- "$SRC")"$'\n'
+      FMT='file --brief'
+      [ "${HOW[symlink]}" == follow ] && FMT+=' --dereference' || true
+      OTHER+="* $GRAV$SRC$GRAV: $SIZE bytes, $($FMT -- "$SRC")"$'\n'
       FMT_STATS+=$'other\n'
       continue
     fi
